@@ -449,8 +449,13 @@ bool StringUtils::IsNumber(std::string word)
 	bool hasDigits = false;
 
 	for (size_t i = 0; i < word.size(); i++)
+	{
+		//an exponent (1e-05, 2.5E+3: how C++ streams write small and big floats) right after a digit or point
+		bool exponent = (word[i] == 'e' || word[i] == 'E') && i > 0 && (isdigit(word[i - 1]) || word[i - 1] == '.');
+		//a plus sign at the start or after the exponent
+		bool plus = word[i] == '+' && (i == 0 || word[i - 1] == 'e' || word[i - 1] == 'E');
 		//should I include the $ or %?
-		if (!isdigit(word[i]) && word[i] != '.' && word[i] != '-' && word[i] != '$' && word[i] != ',')
+		if (!isdigit(word[i]) && word[i] != '.' && word[i] != '-' && word[i] != '$' && word[i] != ',' && !exponent && !plus)
 			return false;
 		else
 		{
@@ -458,6 +463,7 @@ bool StringUtils::IsNumber(std::string word)
 			if (isdigit(word[i]))
 				hasDigits = true;
 		}
+	}
 	if(hasDigits)
 		return true;
 	return false;
@@ -1050,8 +1056,9 @@ float StringUtils::GetFloatFromString(std::string str)
 
 	TrimWhiteSpace(str);
 
+	//too big for the type, or junk the check let through ("1-2-"): not a number
 	if(IsNumber(str))
-		return stof(str);
+		try { return stof(str); } catch (const std::exception&) { return 0.0f; }
 
 	return 0.0f;
 }
@@ -1067,8 +1074,9 @@ double StringUtils::GetDoubleFromString(std::string str)
 
 	TrimWhiteSpace(str);
 
+	//too big for the type, or junk the check let through ("1-2-"): not a number
 	if(IsNumber(str))
-		return stod(str);
+		try { return stod(str); } catch (const std::exception&) { return 0.0l; }
 
 	return 0.0l;
 }
@@ -1082,8 +1090,9 @@ int StringUtils::GetIntFromString(std::string str)
 
 	TrimWhiteSpace(str);
 
+	//too big for the type, or junk the check let through ("1-2-"): not a number
 	if(IsNumber(str))
-		return stoi(str);
+		try { return stoi(str); } catch (const std::exception&) { return 0; }
 
 	return 0;
 }
