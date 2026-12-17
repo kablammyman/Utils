@@ -43,6 +43,8 @@ public:
 	static  string GetPathFromFullyQualifiedPathString(string path);
 
 	static  long long GetDirSize(string path);
+	//bytes in a file, -1 if it isnt there
+	static  long long GetFileSize(string path);
 
 	static  bool DoesPathExist(string path);
 

@@ -4,6 +4,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <sys/types.h>
+#include <sys/stat.h>//GetFileSize: _stat64
 #else
 #include <dirent.h>
 #include <sys/types.h>
@@ -617,6 +619,20 @@ void FileUtils::DumpTreeToVector(vector<string> &ret)
 long long FileUtils::GetDirSize(string path)
 {
 	return DirectoryTree::GetDirSize(path);
+}
+//--------------------------------------------------------------------------------------------------
+long long FileUtils::GetFileSize(string path)
+{
+#if _WIN32
+	struct _stat64 st;
+	if (_stat64(path.c_str(), &st) != 0)
+		return -1;
+#else
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0)
+		return -1;
+#endif
+	return st.st_size;
 }
 //--------------------------------------------------------------------------------------------------
 

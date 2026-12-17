@@ -134,6 +134,8 @@ vector<string> CSVHandler::GetCSVHeader()
 vector<string> CSVHandler::CSVTokenize(string line)
 {
 	vector<string> tokens;
+	if (!line.empty() && line.back() == '\r')//windows line end
+		line.pop_back();
 	bool insideQuotesData = false;
 
 	string curToken = "";
@@ -366,6 +368,10 @@ std::string CSVHandler::GetCsvHeaderString()
 void CSVHandler::SetDelimeter(char delim)
 {
 	outputDelim = delim;
+}
+void CSVHandler::SetInputDelimeter(char delim)
+{
+	inputDelim = delim;//GetCSVLineAsVector(line) splits on this (ReadCSVFile sets it too)
 }
 
 std::vector<std::string> CSVHandler::GetCSVDataAsVector()

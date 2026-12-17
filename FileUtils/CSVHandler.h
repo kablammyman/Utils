@@ -42,7 +42,8 @@ public:
 	std::string GetAndStoreCsvEntryString(std::map<std::string, std::string>& dict);
 	std::string GetCsvEntryStringAsXML(std::map<std::string, std::string>& dict);//special for click2mail api
 	std::string GetCsvHeaderString();
-	void SetDelimeter(char delim);
+	void SetDelimeter(char delim);//the writing delimiter
+	void SetInputDelimeter(char delim);//the reading one, for GetCSVLineAsVector(line) without ReadCSVFile
 	std::vector<std::string> GetCSVDataAsVector();
 	std::vector<std::string> GetCSVLineAsVector(size_t index);
 	std::vector<std::string> GetCSVLineAsVector(std::string line);
