@@ -1,7 +1,9 @@
 #include "GraphicsPrimitives.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 PIXMAP::PIXMAP(unsigned int _w, unsigned int _h)
 {
@@ -118,110 +120,61 @@ void PIXMAP::DrawRect(int _x, int _y, int _w, int _h,RGBA color)
 	}
 }
 //---------------------------------------------------------------------------------------
+//how much of a width x height picture placed at destX, destY lands on a destW x destH one, 0 = none of it
 void PIXMAP::Clip(unsigned int width, unsigned int height,  int destX,  int destY, unsigned int destW, unsigned int destH, int & numHorizPixelsToDraw, int & vertSPanOfPix)
 {
-	numHorizPixelsToDraw = width;
-	vertSPanOfPix = height;
+	//long long: int + unsigned int turns a negative position into a huge number
+	long long left = std::max(0, destX);
+	long long top = std::max(0, destY);
+	long long right = std::min((long long)destW, (long long)destX + width);
+	long long bottom = std::min((long long)destH, (long long)destY + height);
 
-	//the bmp is easily inside the parent bmp
-	if (destX >= 0 && destY >= 0 && destX + width > 0 && destY + height > 0)
-	{
-		
-		return;
-	}
-
-	//if (destX < 0 || destY < 0 || destX + width > destW || destY + height > destH)
-	//first lets deal with the X side off the left side of the screen/bmp
-	if (destX < 0)
-	{
-		numHorizPixelsToDraw = (destX + width);//this should give me the number of visible pixels
-	}
-	//now lets look at if the pixesl will go off teh right side of screen/bmp
-	else if(destX+width > destW)
-	{
-		numHorizPixelsToDraw = (width - destX);
-	}
-
-	//now look at the Y diminsion
-	if (destY < 0)
-	{
-		vertSPanOfPix = (destY + height);//this should give me the number of visible pixels
-	}
-	//now lets look at if the pixesl will go off teh right side of screen/bmp
-	else if(destX+width > destW)
-	{
-		numHorizPixelsToDraw = (height - destY);
-	}
+	numHorizPixelsToDraw = (int)std::max(0LL, right - left);
+	vertSPanOfPix = (int)std::max(0LL, bottom - top);
 }
 //---------------------------------------------------------------------------------------
 void PIXMAP::Blit(PIXMAP * dest, int _x, int _y)
 {
-	
-	int srcX = 0;
-	//int srcY = 0;
-	
-	int vertSPanOfPix;
-	int numHorizPixelsToDraw;
-	//int numVertPixelsToDraw = h;
-
-
-	Clip(w, h, _x, _y, dest->w, dest->h, numHorizPixelsToDraw, vertSPanOfPix);
-
-	//part of this image will be off screen, part will be on screen
-	if (_x < 0 && _x+w > 0)
-	{
-		//flip the neg start pixel location to pos
-		srcX = _x*=-1;
-		_x = 0;
-	}
-		
-	for (unsigned int uiV = _y; uiV < vertSPanOfPix; ++uiV)
-	{
-		// reset coordinate for each row
-		RGBA *startPixel = &dest->pixels[uiV * dest->w + _x];
-
-		std::memcpy(startPixel, &pixels[srcX], numHorizPixelsToDraw * sizeof(RGBA));
-		srcX += w;
-	}
+	dest->CopyPixels(pixels, w, h, _x, _y);
 }
 //---------------------------------------------------------------------------------------
+//src is r, g, b, a bytes, the same as RGBA
 void PIXMAP::CopyPixels(unsigned char *src, int srcW, int srcH, int x, int y)
 {
-	if (x > w || y > h)
-		return;
-
-	RGBA *startPixel;
-	for (unsigned int uiV = 0; uiV < srcH; ++uiV)
-	{
-		// reset coordinate for each row
-		unsigned char* curPix = &src[(uiV * srcW)*4];
-		startPixel = &pixels[(y+ uiV) * w + x];
-
-		for (unsigned int uiH = 0; uiH <  srcW; ++uiH)
-		{
-			*startPixel++ = RGBA(curPix[0], curPix[1], curPix[2], curPix[3]);
-			curPix += 4;// 4 bytes per pixel
-		}
-	}
+	CopyPixels((RGBA*)src, srcW, srcH, x, y);
 }
 //---------------------------------------------------------------------------------------
 void PIXMAP::CopyPixels(RGBA *src, int srcW, int srcH, int x, int y)
 {
-	if (x > w || y > h)
+	if (srcW <= 0 || srcH <= 0)
 		return;
 
-	RGBA *startPixel;
-	for (unsigned int uiV = 0; uiV < srcH; ++uiV)
-	{
-		// reset coordinate for each row
-		RGBA* curPix = &src[uiV * srcW];
-		startPixel = &pixels[(y + uiV) * w + x];
+	int numHorizPixelsToDraw;
+	int vertSPanOfPix;
+	Clip(srcW, srcH, x, y, w, h, numHorizPixelsToDraw, vertSPanOfPix);
+	if (numHorizPixelsToDraw == 0 || vertSPanOfPix == 0)
+		return;//way off screen
 
-		for (unsigned int uiH = 0; uiH < srcW; ++uiH)
-		{
-			*startPixel++ = RGBA(curPix->r, curPix->g, curPix->b, curPix->a);
-			curPix++;// next RGBA
-		}
+	//what hangs off the left and top is skipped in the source
+	size_t srcX = x < 0 ? -(long long)x : 0;
+	size_t srcY = y < 0 ? -(long long)y : 0;
+	size_t destX = std::max(0, x);
+	size_t destY = std::max(0, y);
+	const RGBA *from = &src[srcY * srcW + srcX];
+	RGBA *to = &pixels[destY * w + destX];
+	size_t rowBytes = numHorizPixelsToDraw * sizeof(RGBA);
+
+	//both as wide as whats drawn: the rows are back to back, so its one copy
+	if ((unsigned int)srcW == w && numHorizPixelsToDraw == srcW)
+	{
+		std::memcpy((void*)to, from, rowBytes * vertSPanOfPix);
+		return;
+	}
+	for (int row = 0; row < vertSPanOfPix; row++)
+	{
+		std::memcpy((void*)to, from, rowBytes);
+		from += srcW;
+		to += w;
 	}
 }
 //---------------------------------------------------------------------------------------
@@ -240,127 +193,91 @@ unsigned char * PIXMAP::GetRawPixelCopy()
 PIXMAP* PIXMAP::GetScaledCopy(unsigned int Width, unsigned int Height)
 {
 	PIXMAP *dest = new PIXMAP(Width, Height);
-	double _stretch_factor_x = (static_cast<double>(Width) / static_cast<double>(w));
-	double _stretch_factor_y = (static_cast<double>(Height) / static_cast<double>(h));
+	DrawScaledCopy(dest, 0, 0, Width, Height);
+	return dest;
+}
+//---------------------------------------------------------------------------------------
+PIXMAP* PIXMAP::GetSmoothScaledCopy(unsigned int Width, unsigned int Height)
+{
+	//only shrinking has pixels to average
+	if (Width == 0 || Height == 0 || Width > w || Height > h)
+		return GetScaledCopy(Width, Height);
 
-	for (int y = 0; y < h; y++) //Run across all Y pixels.
-		for (int x = 0; x < w; x++) //Run across all X pixels.
-			for (int o_y = 0; o_y < _stretch_factor_y; ++o_y) //Draw _stretch_factor_y pixels for each Y pixel.
-				for (int o_x = 0; o_x < _stretch_factor_x; ++o_x) //Draw _stretch_factor_x pixels for each X pixel.
+	PIXMAP *dest = new PIXMAP(Width, Height);
+	std::vector<unsigned int> sums(Width * 4);
+	for (unsigned int y = 0; y < Height; y++)
+	{
+		//the rows of the original that this row covers
+		unsigned int top = (unsigned int)((unsigned long long)y * h / Height);
+		unsigned int bottom = (unsigned int)((unsigned long long)(y + 1) * h / Height);
+		std::fill(sums.begin(), sums.end(), 0);
+		for (unsigned int srcY = top; srcY < bottom; srcY++)
+		{
+			const RGBA *src = &pixels[(size_t)srcY * w];
+			unsigned int srcX = 0;
+			unsigned int *sum = &sums[0];
+			for (unsigned int x = 0; x < Width; x++, sum += 4)
+			{
+				unsigned int right = (unsigned int)((unsigned long long)(x + 1) * w / Width);
+				for (; srcX < right; srcX++, src++)
 				{
-					unsigned int destX = (_stretch_factor_x * x) + o_x;
-					unsigned int destY = (_stretch_factor_y * y) + o_y;
-					RGBA *curPixel = &pixels[y * w + x];
-					dest->pixels[destY * Width + destX] = *curPixel;
+					sum[0] += src->r;
+					sum[1] += src->g;
+					sum[2] += src->b;
+					sum[3] += src->a;
 				}
+			}
+		}
+		RGBA *out = &dest->pixels[(size_t)y * Width];
+		for (unsigned int x = 0; x < Width; x++, out++)
+		{
+			unsigned int left = (unsigned int)((unsigned long long)x * w / Width);
+			unsigned int right = (unsigned int)((unsigned long long)(x + 1) * w / Width);
+			unsigned int count = (right - left) * (bottom - top);
+			unsigned int *sum = &sums[x * 4];
+			*out = RGBA(sum[0] / count, sum[1] / count, sum[2] / count, sum[3] / count);
+		}
+	}
 	return dest;
 }
 //---------------------------------------------------------------------------------------
 void PIXMAP::Scale(unsigned int Width, unsigned int Height)
 {
-	PIXMAP *scaledCopy = new PIXMAP(Width, Height);
-	double _stretch_factor_x = (static_cast<double>(Width) / static_cast<double>(w));
-	double _stretch_factor_y = (static_cast<double>(Height) / static_cast<double>(h));
-
-	for (int y = 0; y < h; y++) //Run across all Y pixels.
-		for (int x = 0; x < w; x++) //Run across all X pixels.
-			for (int o_y = 0; o_y < _stretch_factor_y; ++o_y) //Draw _stretch_factor_y pixels for each Y pixel.
-				for (int o_x = 0; o_x < _stretch_factor_x; ++o_x) //Draw _stretch_factor_x pixels for each X pixel.
-				{
-					unsigned int destX = (_stretch_factor_x * x) + o_x;
-					unsigned int destY = (_stretch_factor_y * y) + o_y;
-					RGBA *curPixel = &pixels[y * w + x];
-					scaledCopy->pixels[destY * Width + destX] = *curPixel;
-				}
-	Destroy();
+	PIXMAP *scaledCopy = GetScaledCopy(Width, Height);
+	std::swap(pixels, scaledCopy->pixels);
 	w = Width;
 	h = Height;
-	pixels = new RGBA[w*h];
-	std::memcpy(pixels, scaledCopy->pixels,GetSize());
 	delete scaledCopy;
 }
 //---------------------------------------------------------------------------------------
+//goes over the pixels drawn, not the original's: a huge picture costs no more than a small one
 void PIXMAP::DrawScaledCopy(PIXMAP *dest, int xPos, int yPos, unsigned int Width, unsigned int Height)
 {
-	int numHorizPixelsToDraw = w, vertSPanOfPix = h;
+	if (w == 0 || h == 0 || Width == 0 || Height == 0)
+		return;
 
-	//if (xPos > dest->w || yPos > dest->h)
-	//	return;
+	//the part that lands on dest
+	int left = std::max(0, xPos);
+	int top = std::max(0, yPos);
+	int right = (int)std::min((long long)dest->w, (long long)xPos + Width);
+	int bottom = (int)std::min((long long)dest->h, (long long)yPos + Height);
+	if (left >= right || top >= bottom)
+		return;//way off screen
 
-	int startX = 0;
-	int startY = 0;
-	
-	Clip(w, h, xPos, yPos, dest->w, dest->h, numHorizPixelsToDraw, vertSPanOfPix);
-	if (xPos < 0)
+	//which pixel of the original each column shows, the same for every row
+	std::vector<unsigned int> srcX(right - left);
+	for (int x = left; x < right; x++)
+		srcX[x - left] = (unsigned int)((unsigned long long)(x - xPos) * w / Width);
+
+	for (int y = top; y < bottom; y++)
 	{
-		if (xPos + Width < 0)
-			return;//way off screen
-		else if (xPos < 0 && xPos + Width > 0)
-		{
-			//flip the neg start pixel location to pos
-			startX = xPos *= -1;
-			xPos = 0;
-		}
-	}
-
-	if (yPos < 0)
-	{
-		if (yPos + Height < 0)
-			return;//way off screen
-		else if (yPos < 0 && yPos + Height > 0)
-		{
-			//flip the neg start pixel location to pos
-			startY = yPos *= -1;
-			yPos = 0;
-		}
-	}
-
-	double _stretch_factor_x = (static_cast<double>(Width) / static_cast<double>(w));
-	double _stretch_factor_y = (static_cast<double>(Height) / static_cast<double>(h));
-	int newPixLoc = 0;
-	unsigned int destX;
-	unsigned int destY;
-	RGBA *curPixel;
-	RGBA debugPixel;
-	debugPixel.r = 255;
-	debugPixel.g = 0;
-	debugPixel.b = 255;
-	debugPixel.a = 255;
-	int pixSize = w*h;
-	for (int y = startY; y < vertSPanOfPix; y++) //Run across all Y pixels.
-	{
-		for (int x = startX; x < numHorizPixelsToDraw; x++) //Run across all X pixels.
-		{
-			for (int o_y = 0; o_y < _stretch_factor_y; ++o_y) //Draw _stretch_factor_y pixels for each Y pixel.
-			{
-				for (int o_x = 0; o_x < _stretch_factor_x; ++o_x) //Draw _stretch_factor_x pixels for each X pixel.
-				{
-					destX = xPos + ((_stretch_factor_x * x) + o_x);
-					destY = yPos + ((_stretch_factor_y * y) + o_y);
-
-					//if (destX > dest->w || destY > dest->h || destX < 0 || destY < 0)
-					//	continue;
-					
-					if ((y * w + x) > (w*h))
-						continue;
-
-					curPixel = &pixels[y * w + x];
-					if (curPixel != nullptr)
-					{
-						newPixLoc = destY * dest->w + destX;
-						if (newPixLoc < dest->GetNumPixels() - 1)
-							dest->pixels[newPixLoc] = *curPixel;
-						//std::memcpy(curPixel, &dest->pixels[destY * dest->w + destX], _stretch_factor_x * sizeof(RGBA));
-					}
-					else
-					{
-						dest->pixels[newPixLoc] = debugPixel;
-					}
-				}
-			}
-		}
+		const RGBA *src = &pixels[(size_t)((unsigned long long)(y - yPos) * h / Height) * w];
+		RGBA *out = &dest->pixels[(size_t)y * dest->w + left];
+		for (size_t x = 0; x < srcX.size(); x++)
+			out[x] = src[srcX[x]];
 	}
 }
+//---------------------------------------------------------------------------------------
 void PIXMAP::DrawScaledCopyForScreenSaver(PIXMAP *dest, int xPos, int yPos, unsigned int Width, unsigned int Height)
 {
 	int numHorizPixelsToDraw = w, vertSPanOfPix = h;

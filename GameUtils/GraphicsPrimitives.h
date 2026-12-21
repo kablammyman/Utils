@@ -112,6 +112,8 @@ struct PIXMAP
 	void CopyPixels(RGBA *src, int srcW, int srcH, int x, int y);
 	unsigned char * GetRawPixelCopy();
 	PIXMAP* GetScaledCopy(unsigned int Width, unsigned int Height);
+	//each pixel is the average of the ones it replaces: slower, but a shrunk photo doesnt shimmer or look jagged
+	PIXMAP* GetSmoothScaledCopy(unsigned int Width, unsigned int Height);
 	void Scale(unsigned int Width, unsigned int Height);
 	void DrawScaledCopy(PIXMAP *dest, int xPos, int yPos, unsigned  int Width, unsigned int Height);
 	//specailized scaled method...this was born by trying to get this to work right when part of the image is clipped off the screen
