@@ -50,6 +50,34 @@ int CurlUtils::HttpsPost(string url,vector<string> &headerOptions,  string postF
 	return res;
 }
 
+bool CurlUtils::HttpGet(const string &url, string &out, int timeoutSeconds, string &error)
+{
+	out.clear();
+	error.clear();
+	CURL *curl = curl_easy_init();
+	if (!curl)
+	{
+		error = "couldnt start curl";
+		return false;
+	}
+	long status = 0;
+	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)timeoutSeconds);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out);
+	CURLcode res = curl_easy_perform(curl);
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+	curl_easy_cleanup(curl);
+
+	if (res != CURLE_OK)
+		error = string(curl_easy_strerror(res)) + ": " + url;
+	else if (status != 200)
+		error = "answer " + to_string(status) + ": " + url;
+	return error.empty();
+}
+
 int CurlUtils::HttpsGet(string url, vector<string>& headerOptions, string data)
 {
 	CURL *curl;

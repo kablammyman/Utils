@@ -33,6 +33,9 @@ class CurlUtils
 	static std::string lastError;
 	static std::string readBuffer;
 	static int HttpsPost(std::string url, std::vector<std::string> &headerOptions,  std::string postFields);
+	//a plain get with a time limit: false when it fails or the answer isnt 200 (error says why). safe on any thread,
+	//the others share readBuffer
+	static bool HttpGet(const std::string &url, std::string &out, int timeoutSeconds, std::string &error);
 	static int HttpsGet(std::string url, std::vector<std::string>& headerOptions, std::string data);
 	
 
