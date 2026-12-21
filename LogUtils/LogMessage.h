@@ -26,15 +26,16 @@ using namespace std;
 class LogOutput
 {
 public:
-	bool useTimeStamp;
-	bool useSeverityString;
+	bool useTimeStamp = false;
+	bool useSeverityString = false;
+	virtual ~LogOutput() {}
 	string AddPrefixes(int severity)
 	{
 		string output = "";
 		if (useTimeStamp)
 			output += GetTimeStamp();
 		if (useSeverityString)
-			output += (" " + GetStringFromSeverity(severity) + ": ");
+			output += ((useTimeStamp ? " " : "") + GetStringFromSeverity(severity) + ": ");//no space in front without a time
 		return output;
 	}
 

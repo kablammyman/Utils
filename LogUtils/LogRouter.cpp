@@ -43,9 +43,7 @@ LogEntity * LogRouter::AddLogger(LogOutput *newLog, vector<string> severityToken
 	
 	LogEntity *newLogEntity = new LogEntity();
 	newLogEntity->id = id;
-	newLogEntity->logOut = newLog;
-	newLogEntity->logOut->useTimeStamp = false;
-	newLogEntity->logOut->useSeverityString = false;
+	newLogEntity->logOut = newLog;//keeps its own useTimeStamp / useSeverityString (both off unless set)
 
 	logs.push_back(newLogEntity);
 	AddLoggerSeverityDetails(severityTokens, newLogEntity);
@@ -59,9 +57,7 @@ LogEntity * LogRouter::AddLogger(LogOutput *newLog, string severityToken)
 
 	LogEntity *newLogEntity = new LogEntity();
 	newLogEntity->id = id;
-	newLogEntity->logOut = newLog;
-	newLogEntity->logOut->useTimeStamp = false;
-	newLogEntity->logOut->useSeverityString = false;
+	newLogEntity->logOut = newLog;//keeps its own useTimeStamp / useSeverityString (both off unless set)
 
 	logs.push_back(newLogEntity);
 	vector<string> severityTokens = StringUtils::Tokenize(severityToken,",");
@@ -81,6 +77,7 @@ void LogRouter::ClearLogEntities()
 {
 	while (!logs.empty())
 	{
+		delete logs.back()->logOut;//the router owns its outputs (they leaked)
 		delete logs.back();
 		logs.pop_back();
 	}

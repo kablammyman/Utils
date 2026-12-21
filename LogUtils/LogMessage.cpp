@@ -68,7 +68,10 @@ string LogOutput::GetTimeStamp()
 
 	time(&rawtime);
 	timeinfo = localtime(&rawtime);
-	return asctime(timeinfo);
+	//asctime ends with a newline: it split every stamped message in two
+	char buf[32];
+	strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", timeinfo);
+	return buf;
 	//printf("The current date/time is: %s", asctime(timeinfo));
 }
 
