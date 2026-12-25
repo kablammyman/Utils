@@ -127,25 +127,32 @@ bool ArgParser::ParseArgs(int argc, const char* argv[])
 		if (args[index].action == Action::PATH)//store file path
 		{
 			//size_t numArgs = sizeof(argv) / sizeof(argv[0]);
-			if (argc > i + 1)
+			if (argc > i + 1 && GetArgFromFlag(argv[i + 1]) < 0)
 			{
 				StoreFilePath(args[index], argv[i + 1]);
 				i++;
 				argsCounted++;
 			}
 			else
+			{
+				//a missing value is a broken command line: stop (it used to go on with the option unset)
 				cout << "path arg: " << curArg << " doesnt have a path or file to go with it!\n";
+				return false;
+			}
 		}
 		else if (args[index].action == Action::STORE)//store a value
 		{
-			if (argc > i + 1)//the value has to be there (used to read past the end of argv)
+			if (argc > i + 1 && GetArgFromFlag(argv[i + 1]) < 0)//the value has to be there, and not be the next option (--out --json took "--json" as the folder)
 			{
 				StoreStringValue(args[index], argv[i + 1]);
 				i++;
 				argsCounted++;
 			}
 			else
+			{
 				cout << "arg: " << curArg << " doesnt have a value to go with it!\n";
+				return false;
+			}
 		}
 		else if (args[index].action == Action::FLAG)//store file path
 		{

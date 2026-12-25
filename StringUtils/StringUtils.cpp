@@ -34,30 +34,23 @@ std::vector<std::string> StringUtils::Tokenize(std::string path, std::string del
 //tokenize 2 use a muklti char delimiter instead of usng many single char delims
 std::vector<std::string> StringUtils::Tokenize2(std::string path, std::string delim)
 {
+	//every field between delims, empty ones too: "a,,b," is a, "", b, "" (it used to drop the last empty one, and an
+	//empty delim looped forever). "" has no fields
 	std::vector<std::string> returnVec;
-	size_t start = 0;
-	size_t i = 0;
-	while(i < path.size())
+	if (path.empty())
+		return returnVec;
+	if (delim.empty())
 	{
-		i = path.find(delim,start);
-		if (i!=std::string::npos)
-		{
-			std::string temp = path.substr (start,i-start);
-			returnVec.push_back(temp);
-			start = i+delim.size();
-		}
-		//if we got here, maybe we got to the endof the string, if sol give whats left
-		else
-		{
-			if (start < path.size())
-			{
-				std::string temp = path.substr (start);
-				returnVec.push_back(temp);
-				start = i+delim.size();
-			}
-			break;
-		}
+		returnVec.push_back(path);
+		return returnVec;
 	}
+	size_t start = 0;
+	for (size_t i = path.find(delim); i != std::string::npos; i = path.find(delim, start))
+	{
+		returnVec.push_back(path.substr(start, i - start));
+		start = i + delim.size();
+	}
+	returnVec.push_back(path.substr(start));
 	return returnVec;
 }
 
@@ -688,55 +681,31 @@ void StringUtils::SanitizeJsonString(std::string& value)
 
 void StringUtils::DesanitizeJsonString(std::string& value)
 {
+	//undoes SanitizeJsonString: a backslash and the char after it are one char (it skipped the last two chars of the
+	//text, never read \\ or \t back, and turned \" into a single quote)
 	std::string ret = "";
 	size_t size = value.size();
-	size_t  i = 0;
-	while (i < size)
+	for (size_t i = 0; i < size; i++)
 	{
-		if (i < size - 2)
+		if (value[i] != '\\' || i + 1 >= size)
 		{
-			if (value[i] == '\\')
-			{
-				if (value[i + 1] == 'n')
-				{
-					ret += '\n';
-					i += 2;
-					continue;
-				}
-				else if (value[i + 1] == 'r')
-				{
-					ret += '\r';
-					i += 2;
-					continue;
-				}
-				else if (value[i + 1] == '"')
-				{
-					ret += '\'';
-					i += 2;
-					continue;
-				}
-				else if (value[i + 1] == '/')
-				{
-					ret += '/';
-					i += 2;
-					continue;
-				}
-			}
+			ret += value[i];
+			continue;
 		}
-		else if (i < size - 3)
+		char next = value[++i];
+		if (next == 'n')
+			ret += '\n';
+		else if (next == 'r')
+			ret += '\r';
+		else if (next == 't')
+			ret += '\t';
+		else if (next == '"' || next == '/' || next == '\\')
+			ret += next;
+		else
 		{
-			if (value[i] == '\\' && value[i + 1] == '\\' && value[i + 2] == '\\')
-			{
-				ret += '\\';
-				ret += '\\';
-				i += 3;
-				continue;
-			}
+			ret += '\\';
+			ret += next;
 		}
-
-
-		ret += value[i];
-		i++;
 	}
 	value = ret;
 }
@@ -868,92 +837,68 @@ std::string StringUtils::ConvVecToJsonObj(std::vector<std::string> &values)
 
 std::string StringUtils::GetJsonEntryValue(std::string& json, std::string name)
 {
-	std::string ret;
-	char quoteType = '"';
-	std::string key = "\"" + name + "\"";
-	size_t start = json.find(key);
-
-
-	if (start == std::string::npos)
+	//the key: "name" or 'name' followed by a colon (the same text as a value is not the key: {"type":"id","id":5})
+	size_t start = std::string::npos;
+	for (char q : { '"', '\'' })
 	{
-		quoteType = '\'';
-		key = quoteType + name + quoteType;
-		start = json.find(key);
-
-		if (start == std::string::npos)
-			return ret;
-	}
-
-
-	//mopve the cursor off the key, and onto the value
-	//we have to find the first non space char (should be a quote or a number)
-
-	start = json.find(":", start) +1;
-
-
-	//first check if this is a std::string value
-	size_t quote = json.find("\"", start);
-	size_t comma = json.find(",", start);
-
-	size_t brace = json.find("}", start);
-	if (quote < comma)//we have a std::string valua, aka wrapped in quotes
-	{
-		while (json[start] == ' ' || json[start] == '\t')
-			start++;
-
-		//if this is true, then find the comma that singals the end of tis line in the json, and not a comma inside the quotes
-		size_t endQuote = json.find("\"", quote + 1);
-
-		while (endQuote != std::string::npos)
+		std::string key = q + name + q;
+		for (size_t at = json.find(key); at != std::string::npos && start == std::string::npos; at = json.find(key, at + 1))
 		{
-			//GOTTA MAKE SURE THIS ISNT A QUOTE WITHIN THE STRING!!
-			if (endQuote != std::string::npos && endQuote > 0)
-			{
-				//if this is an escaped quote string, then this isnt the end of the string
-				if (json[endQuote - 1] != '\\')
-					break;
-				else
-					endQuote = json.find("\"", endQuote + 1);
-			}
+			size_t colon = json.find_first_not_of(" \t\r\n", at + key.size());
+			if (colon != std::string::npos && json[colon] == ':')
+				start = colon + 1;
 		}
-
-		//bad formatting of the json string?
-		if(endQuote == std::string::npos)
-			return ret;
-		//what if the brace is inside a json string value, lets find the real end of json just in case
-		if (brace > quote && brace < endQuote)
-			brace = json.find("}", endQuote);
-
-		comma = json.find(",", endQuote);
+		if (start != std::string::npos)
+			break;
 	}
-	
-	
-	
+	if (start == std::string::npos)
+		return "";
+	start = json.find_first_not_of(" \t\r\n", start);
+	if (start == std::string::npos)
+		return "";
 
-
-	//prob bad json formatting
-	if (comma == std::string::npos && brace == std::string::npos)
+	std::string ret;
+	char c = json[start];
+	if (c == '"' || c == '\'')
+	{
+		//a string: up to its closing quote (an escaped quote inside it doesnt end it)
+		size_t end = start + 1;
+		while (end < json.size() && json[end] != c)
+			end += json[end] == '\\' ? 2 : 1;//a backslash escapes the next char
+		if (end >= json.size())
+			return "";//bad json: no closing quote
+		ret = json.substr(start + 1, end - start - 1);
+		DesanitizeJsonString(ret);
 		return ret;
-
-	size_t end = (comma < brace) ? comma : brace;
-	
-	if (json[end - 1] == '"')
-		end--;
-	if (quote < comma)
-		start++;
-
-	//when we are getting the last item in a json
-	if (comma == std::string::npos && brace != std::string::npos)
-		end = json.find("\"", quote + 1);
-	
-	//chop the chars to the output, fuck substr
-	for (size_t i = start; i < end; i++)
-		ret += json[i];
-
-	//ret = substr(start+1, end - start);
-
-	StringUtils::TrimWhiteSpace(ret);
-	DesanitizeJsonString(ret);
+	}
+	if (c == '{' || c == '[')
+	{
+		//an object or array: all of it, up to its matching brace (braces inside strings dont count)
+		int depth = 0;
+		bool inString = false;
+		for (size_t k = start; k < json.size(); k++)
+		{
+			char d = json[k];
+			if (inString)
+			{
+				if (d == '\\')
+					k++;
+				else if (d == '"')
+					inString = false;
+				continue;
+			}
+			if (d == '"')
+				inString = true;
+			else if (d == '{' || d == '[')
+				depth++;
+			else if ((d == '}' || d == ']') && --depth == 0)
+				return json.substr(start, k - start + 1);
+		}
+		return "";
+	}
+	//a number, true, false or null: up to the next comma, brace, bracket or space (it used to come back empty as the last field)
+	size_t end = json.find_first_of(",}] \t\r\n", start);
+	ret = json.substr(start, end == std::string::npos ? std::string::npos : end - start);
 	return ret;
 }
 

@@ -144,7 +144,7 @@ vector<string> CSVHandler::CSVTokenize(string line)
 	while (i < size)
 	{
 		i++;
-		if (curToken.size() == 0 && line[i] == '"')
+		if (!insideQuotesData && curToken.size() == 0 && line[i] == '"')
 		{
 			insideQuotesData = true;
 			continue;
@@ -153,7 +153,13 @@ vector<string> CSVHandler::CSVTokenize(string line)
 
 		if (insideQuotesData)
 		{
-			if (line[i] == '"')
+			//a doubled quote inside quotes is one quote in the data
+			if (line[i] == '"' && i + 1 < size && line[i + 1] == '"')
+			{
+				curToken += '"';
+				i++;
+			}
+			else if (line[i] == '"')
 			{
 				RemoveNullTerminator(curToken);
 				tokens.push_back(curToken);
@@ -302,9 +308,10 @@ std::string CSVHandler::GetCsvEntryString(std::map<std::string, std::string>& di
 							 //make sure the map we passed in actually has the header entry we want right now
 		if (dict.count(token) == 1)
 		{
-			//if we are using commas as the delimeter, and the entry we have has a comma within in, put it within quotes
-			if (outputDelim == ',' && dict[token].find(",") != string::npos)
-				entry += "\"" + dict[token] + "\"" + outputDelim;
+			//if we are using commas as the delimeter, and the entry we have has a comma or a quote within in, put it within quotes
+			//(a quote in it doubled)
+			if (outputDelim == ',' && dict[token].find_first_of(",\"") != string::npos)
+				entry += "\"" + StringUtils::FindAndReplace(dict[token], "\"", "\"\"") + "\"" + outputDelim;
 			else
 				entry += dict[token] + outputDelim;
 		}

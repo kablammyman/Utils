@@ -496,25 +496,22 @@ int DateTime::GetCurrentDayOfWeek()
 	return buf.tm_wday;
 }
 //--------------------------------------------------------------------------------------------------
+//days from 1970-01-01 to y-m-d (the proleptic gregorian calendar: leap years counted)
+static int DaysFromCivil(int y, int m, int d)
+{
+	y -= m <= 2;
+	int era = (y >= 0 ? y : y - 399) / 400;
+	int yoe = y - era * 400;
+	int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+	int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	return era * 146097 + doe - 719468;
+}
+
 int DateTime::TimeDiff(DateTime& otherDate)
 {
-	if (year == otherDate.year && month == otherDate.month)
-	{
-		return abs(day - otherDate.day);
-	}
-
-	//convert dates into days
-	int otherNumDays = otherDate.GetDayOfYear();
-	int myNumDays = GetDayOfYear();
-
-	if(year != otherDate.year)
-	{
-		//get the difference in days from the years
-		int yearDiff = abs(otherDate.year - year) * 365;
-		otherNumDays += yearDiff;
-	}
-
-	return abs(otherNumDays - myNumDays);
+	//both dates as days from one fixed day (it used to add 365 a year to the other date, even when it was the earlier one,
+	//and skipped leap days: 2026-12-31 to 2027-01-01 was 729 days)
+	return abs(DaysFromCivil(otherDate.year, otherDate.month, otherDate.day) - DaysFromCivil(year, month, day));
 }
 //--------------------------------------------------------------------------------------------------
 DateTime DateTime::TimeDiffAsObj(DateTime& otherDate)

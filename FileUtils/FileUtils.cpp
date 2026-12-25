@@ -70,6 +70,10 @@ bool FileUtils::DoesPathExist(string path)
 //--------------------------------------------------------------------------------------------------
 bool FileUtils::DoesFileExist(string path)
 {
+	//a file, never a folder (fopen opens folders on linux: a folder used to count as a file; folders: DoesPathExist)
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0 || (st.st_mode & S_IFMT) == S_IFDIR)
+		return false;
     if (FILE *file = fopen(path.c_str(), "r"))
 	{
         fclose(file);
@@ -392,10 +396,10 @@ vector<string> FileUtils::GetAllFileNamesInDir(string path,string ext, bool incl
 		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)//ignore anything we put in this list
 			continue;
 		//only files with this extension, like windows does (linux used to return every file).
-		//note: linux always returns the full path, whatever includePath says (callers rely on that)
+		//the full path only with includePath, like windows (linux used to always give it)
 		if (DirEntryType(path, entry) == DT_REG && (ext == "" || GetFileExt(entry->d_name) == ext))
 		{
-			sTmp = curDir;
+			sTmp = includePath ? curDir : "";
 			sTmp += entry->d_name;
 			//sTmp += SLASH;
 			fileList.push_back(sTmp);

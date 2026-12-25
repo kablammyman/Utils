@@ -513,7 +513,7 @@ string DirectoryTree::GetFileNameFromPathString(string path)
 	size_t found = path.find_last_of(SLASH);
 	if (found != string::npos)
 		return path.substr(found + 1);
-	return "";
+	return path;//a bare file name is its own name (it used to give "")
 }
 
 string DirectoryTree::GetPathFromFullyQualifiedPathString(string path)
