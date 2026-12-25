@@ -17,7 +17,8 @@ public:
 	//these methods dont deal with dirTree, but will eventually.
 	static  int GetNumFoldersinDir(string path);
 
-    static  vector<string> GetAllFolderNamesInDir(string path);
+	//includePath false: the folder names alone (no path, no trailing slash)
+    static  vector<string> GetAllFolderNamesInDir(string path, bool includePath = true);
 
 	static string GetFileExt(string fullPath);
 
@@ -51,6 +52,12 @@ public:
 	static bool DoesFileExist(string path);
 
 	static  bool Move_File(string oldName, string newName);
+	//a byte-for-byte copy (a failed copy is removed); false if from cant be read or to cant be written
+	static  bool Copy_File(string from, string to);
+	//the whole file into contents; false if it cant be read
+	static  bool ReadWholeFile(string path, string &contents);
+	//when the file or folder last changed, seconds since 1970; -1 if it isnt there
+	static  long long GetModifiedTime(string path);
 
 	//the rest deals with dirTree
 	static  void ClearDirTree();

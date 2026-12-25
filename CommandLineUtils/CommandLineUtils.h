@@ -31,6 +31,10 @@ class CommandLineUtils
 {
 public:
 	static std::string GetFilePath(std::string path);
+	//an environment variable, or fallback when it isnt set or is empty
+	static std::string GetEnvOr(std::string name, std::string fallback);
+	//an environment variable as a number (atof), or fallback when it isnt set or is empty
+	static double GetEnvNum(std::string name, double fallback);
 	static std::string GetFileName(std::string path);
 	static std::string GetStringInput(std::string inputMessage);
 	static int GetIntInput(std::string inputMessage);

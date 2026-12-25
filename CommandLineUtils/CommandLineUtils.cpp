@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include "StringUtils.h"
 
@@ -89,4 +90,16 @@ int CommandLineUtils::SelectFromList(string inputMessage, vector<string> list)
 		return 0;
 	}
 	return input;
+}
+
+std::string CommandLineUtils::GetEnvOr(std::string name, std::string fallback)
+{
+	const char *v = getenv(name.c_str());
+	return (v && *v) ? std::string(v) : fallback;
+}
+
+double CommandLineUtils::GetEnvNum(std::string name, double fallback)
+{
+	const char *v = getenv(name.c_str());
+	return (v && *v) ? atof(v) : fallback;
 }

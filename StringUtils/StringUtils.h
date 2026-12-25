@@ -15,12 +15,20 @@ public:
 	static void ToProperNoun(std::string &input);
 	static void ToUpper(std::string &input);
 	static void ToLower(std::string &input);
+	//a lower-case copy (ToLower changes the string itself)
+	static std::string ToLowerCopy(std::string input);
+	static bool StartsWith(const std::string &s, const std::string &start);
+	static bool EndsWith(const std::string &s, const std::string &end);
 	
 	static bool IsUpper(std::string input);
 	static bool IsLower(std::string input);
 	static bool IsProperNoun(std::string input);
 
 	static std::string FlattenVector(std::vector<std::string> input); 
+	//the items with sep between them (Join(v, ", ") -> "a, b, c"); FlattenVector always uses ","
+	static std::string Join(const std::vector<std::string> &items, const std::string &sep);
+	static std::string Join(const std::vector<int> &items, const std::string &sep);
+	static std::string Join(const std::vector<long long> &items, const std::string &sep);
 	static void TrimWhiteSpace(std::string &input);
 	
 	static std::string GetDataBetweenChars(std::string line,char char1, char char2, size_t &start);//no default valuer here

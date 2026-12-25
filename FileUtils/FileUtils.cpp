@@ -15,6 +15,7 @@
 #include <time.h>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <vector>
 #include <string>
 #include <stack>
@@ -85,14 +86,56 @@ bool FileUtils::DoesFileExist(string path)
 //--------------------------------------------------------------------------------------------------
 bool FileUtils::Move_File(string oldName, string newName)
 {
-	//should i do this one first?
-	//BOOL WINAPI MoveFile( lpExistingFileName,LPCTSTR lpNewFileName);
-
-	int result = rename(oldName.c_str(), newName.c_str());
-	if (result == 0)
+	if (rename(oldName.c_str(), newName.c_str()) == 0)
 		return true;
-	else
+	//rename can't cross drives: copy it, then delete the original (a failed copy is removed, the original kept)
+	if (!Copy_File(oldName, newName))
 		return false;
+	return remove(oldName.c_str()) == 0;
+}
+//--------------------------------------------------------------------------------------------------
+bool FileUtils::Copy_File(string from, string to)
+{
+	FILE *in = fopen(from.c_str(), "rb");
+	if (!in)
+		return false;
+	FILE *out = fopen(to.c_str(), "wb");
+	bool ok = out != NULL;
+	char buf[1 << 16];
+	size_t n;
+	while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0)
+		ok = fwrite(buf, 1, n, out) == n;
+	if (ferror(in))
+		ok = false;
+	fclose(in);
+	if (out && fclose(out) != 0)
+		ok = false;
+	if (!ok && out)
+		remove(to.c_str());
+	return ok;
+}
+//--------------------------------------------------------------------------------------------------
+bool FileUtils::ReadWholeFile(string path, string &contents)
+{
+	ifstream f(path.c_str(), ios::binary);
+	if (!f)
+		return false;
+	contents.assign((istreambuf_iterator<char>(f)), istreambuf_iterator<char>());
+	return !f.bad();
+}
+//--------------------------------------------------------------------------------------------------
+long long FileUtils::GetModifiedTime(string path)
+{
+#if _WIN32
+	struct _stat64 st;
+	if (_stat64(path.c_str(), &st) != 0)
+		return -1;
+#else
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0)
+		return -1;
+#endif
+	return (long long)st.st_mtime;
 }
 //--------------------------------------------------------------------------------------------------
 string FileUtils::GetFileExt(string fullPath)
@@ -173,7 +216,7 @@ static unsigned char DirEntryType(const string &dir, struct dirent *entry)
 }
 #endif
 //--------------------------------------------------------------------------------------------------
-vector<string> FileUtils::GetAllFolderNamesInDir(string path)//needs to have *.fileExt to work
+vector<string> FileUtils::GetAllFolderNamesInDir(string path, bool includePath)//needs to have *.fileExt to work
 {
 	vector<string> folderList;
 	if (DoesPathExist(path) == false)
@@ -200,9 +243,14 @@ vector<string> FileUtils::GetAllFolderNamesInDir(string path)//needs to have *.f
 				/*strcpy(sTmp, curDir.c_str());
 				strcat(sTmp, FindFileData.cFileName);//cur dir + new folder name = new dir to explre
 				strcat(sTmp, SLASH);*/
-				sTmp = curDir;
-				sTmp += FindFileData.cFileName;
-				sTmp += SLASH;
+				if (includePath)
+				{
+					sTmp = curDir;
+					sTmp += FindFileData.cFileName;
+					sTmp += SLASH;
+				}
+				else
+					sTmp = FindFileData.cFileName;
 				folderList.push_back(sTmp);
 			}
 
@@ -224,11 +272,16 @@ vector<string> FileUtils::GetAllFolderNamesInDir(string path)//needs to have *.f
 			continue;
 		if (DirEntryType(path, entry) == DT_DIR)
 		{
-			sTmp = curDir;
 			//(this used to strip a leading space with temp.erase(temp[0]), which actually cut the name to 32 chars,
 			//and the path wouldnt exist without the space anyway)
-			sTmp += entry->d_name;
-			sTmp += SLASH;
+			if (includePath)
+			{
+				sTmp = curDir;
+				sTmp += entry->d_name;
+				sTmp += SLASH;
+			}
+			else
+				sTmp = entry->d_name;
 			folderList.push_back(sTmp);
 		}
 	}

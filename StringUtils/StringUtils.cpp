@@ -68,11 +68,11 @@ void StringUtils::ToProperNoun(std::string &input)
 		}
 		if (caps)
 		{
-			input[i] = toupper(input[i]);
+			input[i] = (char)toupper((unsigned char)input[i]); //unsigned: a UTF-8 byte is a negative char, undefined for toupper
 			caps = false;
 		}
 		else
-			input[i] = tolower(input[i]);
+			input[i] = (char)tolower((unsigned char)input[i]); //unsigned: a UTF-8 byte is a negative char, undefined for tolower
 	}
 }
 
@@ -80,7 +80,7 @@ void StringUtils::ToUpper(std::string &input)
 {
 	for (size_t i = 0; i < input.size(); i++)
 	{
-		input[i] = toupper(input[i]);
+		input[i] = (char)toupper((unsigned char)input[i]); //unsigned: a UTF-8 byte is a negative char, undefined for toupper
 	}
 }
 
@@ -88,7 +88,7 @@ void StringUtils::ToLower(std::string &input)
 {
 	for (size_t i = 0; i < input.size(); i++)
 	{
-		input[i] = tolower(input[i]);
+		input[i] = (char)tolower((unsigned char)input[i]); //unsigned: a UTF-8 byte is a negative char, undefined for tolower
 	}
 }
 
@@ -1313,7 +1313,7 @@ bool StringUtils::IsValidPhone(std::string phone)
 }
 bool IsCharHexValue(char val)
 {
-	if ((val >= 48 && val <= 57) || (val >= 65 && val <= 70))
+	if ((val >= '0' && val <= '9') || (val >= 'A' && val <= 'F') || (val >= 'a' && val <= 'f')) //browsers send either case
 		return true;
 	return false;
 }
@@ -1324,7 +1324,7 @@ std::string StringUtils::UrlDecode(std::string urlEncoded,char delim)
 	size_t i = 0;
 	while( i < urlEncoded.size())
 	{
-		if (urlEncoded[i] == delim && IsCharHexValue(urlEncoded[i+1]) && IsCharHexValue(urlEncoded[i + 2]))
+		if (urlEncoded[i] == delim && i + 2 < urlEncoded.size() && IsCharHexValue(urlEncoded[i+1]) && IsCharHexValue(urlEncoded[i + 2]))
 		{
 			inBytes[0] = urlEncoded[i + 1];
 			inBytes[1] = urlEncoded[i + 2];
@@ -1352,7 +1352,7 @@ std::string StringUtils::UrlDecode2(std::string urlEncoded,char delim)
 	size_t i = 0;
 	while( i < urlEncoded.size())
 	{
-		if (urlEncoded[i] == delim && IsCharHexValue(urlEncoded[i+1]) && IsCharHexValue(urlEncoded[i + 2]))
+		if (urlEncoded[i] == delim && i + 2 < urlEncoded.size() && IsCharHexValue(urlEncoded[i+1]) && IsCharHexValue(urlEncoded[i + 2]))
 		{
 			inBytes[0] = urlEncoded[i + 1];
 			inBytes[1] = urlEncoded[i + 2];
@@ -1540,4 +1540,56 @@ void StringUtils::LoadRotatorMessagesFromFile(std::string file, std::vector<std:
 		}
 	}
 	templateFile.close();
+}
+
+std::string StringUtils::ToLowerCopy(std::string input)
+{
+	ToLower(input);
+	return input;
+}
+
+bool StringUtils::StartsWith(const std::string &s, const std::string &start)
+{
+	return s.size() >= start.size() && s.compare(0, start.size(), start) == 0;
+}
+
+bool StringUtils::EndsWith(const std::string &s, const std::string &end)
+{
+	return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
+}
+
+std::string StringUtils::Join(const std::vector<std::string> &items, const std::string &sep)
+{
+	std::string ret;
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		if (i > 0)
+			ret += sep;
+		ret += items[i];
+	}
+	return ret;
+}
+
+std::string StringUtils::Join(const std::vector<int> &items, const std::string &sep)
+{
+	std::string ret;
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		if (i > 0)
+			ret += sep;
+		ret += std::to_string(items[i]);
+	}
+	return ret;
+}
+
+std::string StringUtils::Join(const std::vector<long long> &items, const std::string &sep)
+{
+	std::string ret;
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		if (i > 0)
+			ret += sep;
+		ret += std::to_string(items[i]);
+	}
+	return ret;
 }
