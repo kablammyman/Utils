@@ -59,15 +59,15 @@ class CFGReader
 		//std::vector<std::string> GetStringTokens(std::string origString, char delim);
 		inline std::string Trim(std::string& str)
 		{
-			str.erase(0, str.find_first_not_of(' '));       //prefixing spaces
-			str.erase(str.find_last_not_of(' ')+1);         //surfixing spaces
+			str.erase(0, str.find_first_not_of(" \t\r\n"));       //prefixing white space (tabs, and a CRLF file's \r)
+			str.erase(str.find_last_not_of(" \t\r\n")+1);         //surfixing white space
 			return str;
 		}
 		inline std::string StringToLower(std::string strToConvert)
 		{
 			std::string returnString = strToConvert;
 			for(size_t i=0; i < strToConvert.size(); i++)
-				returnString[i] = tolower(strToConvert[i]);
+				returnString[i] = (char)tolower((unsigned char)strToConvert[i]);//negative chars (utf-8 bytes) are undefined for tolower
 			return returnString;
 		}
 };

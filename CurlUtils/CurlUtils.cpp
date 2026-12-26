@@ -147,7 +147,7 @@ size_t CurlUtils::ftp_read_callback(void *ptr, size_t size, size_t nmemb, void *
 int CurlUtils::UploadToFTP(string ftpUrl, string username, string password, string localFile,string fileNameWithoutPath)
 {
 	CURL *curl;
-	CURLcode res;
+	CURLcode res = CURLE_FAILED_INIT;//returned as is when curl cant start
 	FILE *hd_src;
 	struct stat file_info;
 	curl_off_t fsize;

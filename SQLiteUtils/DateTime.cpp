@@ -478,7 +478,7 @@ std::string DateTime::GetCurrentDayOfWeekString()
 	case 7:
 		return "Sunday";
 	default:
-		"Unknown";
+		return "Unknown";//it fell off the end (no return: undefined)
 	}
 }
 //--------------------------------------------------------------------------------------------------
@@ -957,7 +957,7 @@ std::string DateTime::PrintFormattedString(std::string format)
 	size_t i = 0;
 	while ( i < format.size() )
 	{
-		if (format[i] == '%')
+		if (format[i] == '%' && i + 1 < format.size())//a % at the very end is just a %
 		{
 			i++;
 			if (format[i] == 'Y' || format[i] == 'y')
@@ -970,7 +970,7 @@ std::string DateTime::PrintFormattedString(std::string format)
 				ret += DigitToString(myTime.hour);
 			else if (format[i] == 'M') //big M is minute? okay python...
 				ret += DigitToString(myTime.minute);
-			else if (format[i] == 's') //
+			else if (format[i] == 's' || format[i] == 'S') //seconds (S as strftime has it)
 				ret += DigitToString(myTime.second);
 			else
 				ret += format[i];

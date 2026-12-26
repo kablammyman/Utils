@@ -15,9 +15,9 @@ std::vector<std::string> StringUtils::Tokenize(std::string path, std::string del
 	std::vector<std::string> returnVec;
 	char *next_token = 0;
 #ifdef _WIN32
-	char *p = strtok_s(const_cast<char *>(path.c_str()), delims.c_str(), &next_token);
+	char *p = path.empty() ? 0 : strtok_s(&path[0], delims.c_str(), &next_token);//path is our own copy: strtok may write into it
 #else
-	char *p = strtok_r(const_cast<char *>(path.c_str()), delims.c_str(), &next_token);
+	char *p = path.empty() ? 0 : strtok_r(&path[0], delims.c_str(), &next_token);//path is our own copy: strtok may write into it
 #endif
 	while (p)
 	{
@@ -96,7 +96,8 @@ bool StringUtils::IsUpper(std::string input)
 {
 	for (size_t j = 0; j < input.size(); j++)
 	{
-		if (!isupper(input[j]) && isalpha(input[j]))
+		unsigned char c = (unsigned char)input[j];//isupper/isalpha are undefined for negative chars (utf-8 bytes)
+		if (!isupper(c) && isalpha(c))
 		{
 			return false;
 		}
@@ -108,7 +109,8 @@ bool StringUtils::IsLower(std::string input)
 {
 	for (size_t j = 0; j < input.size(); j++)
 	{
-		if (!islower(input[j]) && isalpha(input[j]))
+		unsigned char c = (unsigned char)input[j];//islower/isalpha are undefined for negative chars (utf-8 bytes)
+		if (!islower(c) && isalpha(c))
 		{
 			return false;
 		}
@@ -122,7 +124,7 @@ bool StringUtils::IsProperNoun(std::string input)
 	if (input.empty())
 		return false;
 
-	if (!isupper(input[0]))
+	if (!isupper((unsigned char)input[0]))
 		return false;
 
 	for (size_t i = 1; i < input.size(); i++)
@@ -514,10 +516,15 @@ std::string  StringUtils::GetRandomString(int size)
 {
 	std::string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz";
 	std::string ret = "";
-	srand(0);
+	static bool seeded = false;//seed once (srand(0) on every call gave the same string every time)
+	if (!seeded)
+	{
+		srand((unsigned)time(0));
+		seeded = true;
+	}
 	for(int i = 0; i < size; i++)
 	{
-		int curIndex = rand()%chars.size()-1;
+		int curIndex = rand() % (int)chars.size();//0..size-1 (the old %size-1 could give -1)
 		ret.push_back(chars[curIndex]);
 	}
 
@@ -1179,7 +1186,7 @@ std::string StringUtils::LongestCommonSubStr(std::string str1, std::string str2)
 	int endingIndex = m;    // stores the ending index of LCS in str1
 
 	int *lookup = new int[(m + 1) * (n + 1)];
-	memset(lookup, 0, sizeof(lookup));
+	memset(lookup, 0, sizeof(int) * (m + 1) * (n + 1));//the whole table (sizeof(lookup) is the pointer's size: 8 bytes)
 
 
 	// Following steps build lookup[m+1][n+1] in bottom up fashion.
