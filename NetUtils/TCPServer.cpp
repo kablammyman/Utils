@@ -58,7 +58,8 @@ int TCPServer::StartServer(/*int numConnections,*/ const char* port)
 		Shutdown();				// Shutdown Winsock
 		return NETWORK_ERROR;			// Return an error value
 	}
-#ifndef __ANDROID__	
+	setsockopt(listeningSocket, SOL_SOCKET, SO_REUSEADDR, (char*)&yes, sizeof(int)); // lose the pesky "address already in use" error message (only counts before bind)
+#ifndef __ANDROID__
 	//android version doesnt return an int
 	nret = bind(listeningSocket, servinfo->ai_addr, (int)servinfo->ai_addrlen);
 #else
@@ -72,8 +73,6 @@ int TCPServer::StartServer(/*int numConnections,*/ const char* port)
 	}
 
 	//freeaddrinfo(servinfo);
-
-	setsockopt(listeningSocket, SOL_SOCKET, SO_REUSEADDR, (char*)&yes, sizeof(int)); // lose the pesky "address already in use" error message
 
 	FD_SET(listeningSocket, &master);
 	nret = listen(listeningSocket, SOMAXCONN);
@@ -156,7 +155,8 @@ int TCPServer::WaitForClientAsync()
 	timeout.tv_usec = 0;
 
 
-	if (select(listeningSocket, &readSet, 0, 0, &timeout) == 1)
+	//highest socket + 1 (windows ignores it): without the + 1 linux never sees a client
+	if (select(listeningSocket + 1, &readSet, 0, 0, &timeout) == 1)
 	{
 		RemoteComputerConnection *remoteConn = new RemoteComputerConnection();
 		int yes = 1;
@@ -184,7 +184,7 @@ int TCPServer::ServerBroadcast(const char *msg)//for stream sockets
 	int howManySent = 0;
 	for (size_t n = 0; n < remoteConnections.size(); n++)
 	{
-		int nret = send(remoteConnections[n]->theSocket, msg, (int)strlen(msg), 0);
+		int nret = send(remoteConnections[n]->theSocket, msg, (int)strlen(msg), MSG_NOSIGNAL);
 		if (nret != -1)
 			howManySent++;
 	}

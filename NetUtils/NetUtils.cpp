@@ -1,4 +1,5 @@
 #include <string.h> //memset,strlen
+#include <errno.h>
 #include <string>
 #include "NetUtils.h"
 
@@ -38,7 +39,7 @@ int NetUtils::FillTheirInfo(addrinfo *who, SOCKET daSocket)
 //------------------------------------------------------------------------------ 
 int NetUtils::SendDataTCP(SOCKET daSocket, const char *msg)//for stream sockets
 {
-	int nret = send(daSocket, msg, (int)strlen(msg), 0);
+	int nret = send(daSocket, msg, (int)strlen(msg), MSG_NOSIGNAL);
 
 	if (nret == SOCKET_ERROR) 
 	{

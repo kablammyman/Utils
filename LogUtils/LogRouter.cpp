@@ -10,7 +10,6 @@ Right now, we will use slow methods to log things, but in teh future a lib can b
 #include "LogMessage.h"
 
 #if _WIN32
-//#include "TCPOutput.h"
 #include "WindowsEventLogOutput.h"
 #endif
 
@@ -115,10 +114,10 @@ LogOutput * LogRouter::LogOutputFactory(string logType, string loggerDetails)
 	else if (logType.compare(FILE_OUTPUT_STRING) == 0)
 		return new LogFileOutput(loggerDetails);
 
-	#if _WIN32
-	//else if (logType.compare(TCP_OUTPUT_STRING) == 0)
-	//	return new TCPOutput();
+	//TCP isnt made here on purpose: naming TCPOutput would make every program that logs link NetUtils.
+	//a program that wants it links NetUtils and adds its own: router.AddLogger(new TCPOutput("ip:port"), "NOTICE")
 
+	#if _WIN32
 	else if (logType.compare(EVENT_LOG_OUTPUT_STRING) == 0)
 		return new WindowsEventLogOutput();
 	#endif
@@ -127,4 +126,4 @@ LogOutput * LogRouter::LogOutputFactory(string logType, string loggerDetails)
 	//uf we get here, we got an invalid type.
 	//instad of returning null, return a console output
 	return new ConsoleOutput();
-}
+}

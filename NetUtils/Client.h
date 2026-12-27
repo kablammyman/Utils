@@ -12,7 +12,8 @@ public:
 		struct addrinfo *remoteInfo;
 	};
 
-	int ConnectToServer(const char *ip, const char* serverPort,/*const char* listenPort,*/  SOCKET_TYPE socketType = STREAM_SOCKET);
+	//sendTimeoutMs: the longest a tcp send may wait on a slow computer (on linux the connect too). 0: as long as it takes
+	int ConnectToServer(const char *ip, const char* serverPort,/*const char* listenPort,*/  SOCKET_TYPE socketType = STREAM_SOCKET, int sendTimeoutMs = 0);
 	int SendDataTCP(const char *msg);//for stream sockets
 	int GetDataTCP(unsigned char *msg, int dataSize);//for stream sockets
 

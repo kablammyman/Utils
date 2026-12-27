@@ -24,8 +24,13 @@
 
 #define SOCKET_ERROR -1
 #define SOCKET int
-#define INVALID_SOCKET 0
+#define INVALID_SOCKET -1 //what socket() and accept() give when they fail (0 is a real one)
 
+#endif
+
+//sending to a computer that hung up is an error, not the end of the program (linux kills it with SIGPIPE otherwise)
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
 #endif
 
 

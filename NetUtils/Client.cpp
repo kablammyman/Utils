@@ -3,8 +3,12 @@
 
 
 
-int Client::ConnectToServer(const char* ip, const char* serverPort,/*const char* listenPort,*/ SOCKET_TYPE socketType)
+int Client::ConnectToServer(const char* ip, const char* serverPort,/*const char* listenPort,*/ SOCKET_TYPE socketType, int sendTimeoutMs)
 {
+	//nothing to close or free until its made
+	servinfo = nullptr;
+	serverConnection.remoteInfo = nullptr;
+	serverConnection.sendSocket = INVALID_SOCKET;
 	tv.tv_sec = 0;
 	tv.tv_usec = 0;
 	int nret;
@@ -46,8 +50,20 @@ int Client::ConnectToServer(const char* ip, const char* serverPort,/*const char*
 
 	if (socketType == STREAM_SOCKET)
 	{
+		serverConnection.remoteInfo = servinfo;
 		serverConnection.sendSocket = socket(PF_INET, SOCK_STREAM, 0);
 		setsockopt(serverConnection.sendSocket, SOL_SOCKET, SO_REUSEADDR, (char*)&yes, sizeof(int)); // lose the pesky "address already in use" error message
+		if (sendTimeoutMs > 0)
+		{
+#ifdef _WIN32
+			DWORD wait = sendTimeoutMs;
+#else
+			struct timeval wait;
+			wait.tv_sec = sendTimeoutMs / 1000;
+			wait.tv_usec = (sendTimeoutMs % 1000) * 1000;
+#endif
+			setsockopt(serverConnection.sendSocket, SOL_SOCKET, SO_SNDTIMEO, (char*)&wait, sizeof(wait));
+		}
 	}
 	else
 	{
@@ -80,12 +96,13 @@ int Client::ConnectToServer(const char* ip, const char* serverPort,/*const char*
 	if (socketType == STREAM_SOCKET)//if we use this with datagram sokcets, we dont need to senttoand recvFrom...we use send and recv
 	{
 		FD_SET(serverConnection.sendSocket, &master);//for use with select()
-		nret = connect(serverConnection.sendSocket, (sockaddr *)&serverConnection.remoteInfo, sizeof(struct sockaddr));
+		nret = connect(serverConnection.sendSocket, serverConnection.remoteInfo->ai_addr, (int)serverConnection.remoteInfo->ai_addrlen);
 		//nret = connect(sockfd, (struct sockaddr *)&dest_addr, sizeof(struct sockaddr));
 
 		if (nret == SOCKET_ERROR)
 		{
 			ReportError("connect()");
+			DisconnectFromServer();
 			Shutdown();
 			return NETWORK_ERROR;
 		}
@@ -133,7 +150,10 @@ void Client::DisconnectFromServer()
 		freeaddrinfo(servinfo);
 		servinfo = nullptr;
 	}
-	NetUtils::CloseConnection(serverConnection.sendSocket);
+	serverConnection.remoteInfo = nullptr;//it was part of servinfo
+	if (serverConnection.sendSocket != INVALID_SOCKET)
+		NetUtils::CloseConnection(serverConnection.sendSocket);
+	serverConnection.sendSocket = INVALID_SOCKET;//a second call must not close somebody else's
 }
 //------------------------------------------------------------------------------
 bool Client::HasRecivedData()
