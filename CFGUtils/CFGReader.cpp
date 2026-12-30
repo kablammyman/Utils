@@ -79,7 +79,7 @@ bool CFGReader::ReadProfile(std::string file, char delim)
 			line = Trim(line); //remove all white space before and after
 #ifndef _WIN32 
 			//linux bullshit
-			if (line.back() == '\r')
+			if (!line.empty() && line.back() == '\r')
 				line.pop_back();
 #endif
 			//look for comments
@@ -87,11 +87,15 @@ bool CFGReader::ReadProfile(std::string file, char delim)
 			{
 				if(line[0] == '/' && line[1] == '/')//dont proccess comments
 					continue;
-				else if(line.find("//") && !line.find("http")) //we have a comment somewhere else AND ITS NOT A URL!
+
+				//we have a comment somewhere else. there has to be a space before it, so a url isnt one
+				size_t index = line.find(" //");
+				if(index == std::string::npos)
+					index = line.find("\t//");
+				if(index != std::string::npos)
 				{
-					size_t index = line.find('/'); //this shoudl awlays work since we found it exists alrady with Contains
-					if(line[index+1] == '/') //if the next char after the first one is als a '/', ignore the rest
-						line = line.substr(0,index); //return everything before the comment
+					line = line.substr(0,index); //return everything before the comment
+					line = Trim(line);
 				}
 			}
 			else 
@@ -124,7 +128,8 @@ bool CFGReader::ReadProfile(std::string file, char delim)
 				inList = true;
 				dataList.clear();//we will keep any data we collect as a std::string, we can change or parse it later.
 				size_t index = line.find('{');
-				curListName = line.substr(0,index-1);
+				curListName = line.substr(0,index);
+				curListName = Trim(curListName);
 				continue; //a line that starts a list should only have the name of the list and the "{" all else will be ignored!
 			}
 			if(inList)
@@ -154,7 +159,9 @@ bool CFGReader::ReadProfile(std::string file, char delim)
 					return false;
 				}
 				newOption.optionName = token[0];
+				newOption.optionName = Trim(newOption.optionName);
 				newOption.optionValue = token[1];//put that data in there
+				newOption.optionValue = Trim(newOption.optionValue);
 				newOption.isList = false;
 				cfgFile.push_back(newOption);
 			}
