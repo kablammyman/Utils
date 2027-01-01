@@ -11,12 +11,14 @@
 #define TCP_OUTPUT_STRING "TCP"
 #define EVENT_LOG_OUTPUT 8
 #define EVENT_LOG_OUTPUT_STRING "EVENTLOG"
+#define JOURNAL_OUTPUT   16
+#define JOURNAL_OUTPUT_STRING "JOURNAL"
 
 //debug, informational,notice,warning,error,critical, alert or emergency
 #define NUM_MESSAGE_TYPES 8 
 
-//console, textfile, tcp/ip,windows event long
-#define MAX_LOG_ENTITIES 4
+//console, textfile, tcp/ip,windows event long, systemd journal
+#define MAX_LOG_ENTITIES 5
 
 //an array of these are filled with the data from each "blob" of the cfg
 struct LogEntity

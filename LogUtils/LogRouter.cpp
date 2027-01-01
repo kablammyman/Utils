@@ -11,6 +11,8 @@ Right now, we will use slow methods to log things, but in teh future a lib can b
 
 #if _WIN32
 #include "WindowsEventLogOutput.h"
+#else
+#include "JournalOutput.h"
 #endif
 
 LogRouter::LogRouter()
@@ -120,6 +122,9 @@ LogOutput * LogRouter::LogOutputFactory(string logType, string loggerDetails)
 	#if _WIN32
 	else if (logType.compare(EVENT_LOG_OUTPUT_STRING) == 0)
 		return new WindowsEventLogOutput();
+	#else
+	else if (logType.compare(JOURNAL_OUTPUT_STRING) == 0)
+		return new JournalOutput(loggerDetails);
 	#endif
 
 

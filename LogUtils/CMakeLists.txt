@@ -11,6 +11,10 @@ file(GLOB SOURCES
 if (NOT WIN32)
 list(REMOVE_ITEM SOURCES ${PROJECT_SOURCE_DIR}/WindowsEventLogOutput.cpp)
 list(REMOVE_ITEM SOURCES ${PROJECT_SOURCE_DIR}/WindowsEventLogOutput.h)
+else()
+#the systemd journal is linux only
+list(REMOVE_ITEM SOURCES ${PROJECT_SOURCE_DIR}/JournalOutput.cpp)
+list(REMOVE_ITEM SOURCES ${PROJECT_SOURCE_DIR}/JournalOutput.h)
 endif()
 
 ADD_LIBRARY(LogUtils ${SOURCES})
